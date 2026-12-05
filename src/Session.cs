@@ -526,7 +526,7 @@ public class Session
             case "Photos":
                 if (!TripodLink.Installed) return "PhotosNeedsCamera";
                 return Gallery.Scan(true).Count == 0 ? "PhotosEmpty" : "Photos";
-            case "FIHSoccer": return SoccerLink.Installed ? "FIHSoccer" : "SoccerGet";
+            case "FIHSoccer": return "SoccerGet"; // FIH Soccer compatibility: coming soon
             case "AppStore": case "AppPage": case "GeminiPage": case "StoreAll": case "ManageApps": Store.Refresh(); return page;
         }
         return page;

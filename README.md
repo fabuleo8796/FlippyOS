@@ -11,7 +11,7 @@ A phone OS on Flippy's face, for **Flipping is Hard**. Press **Tab** and Flippy 
 ## Install
 
 1. Install BepInEx 6 (IL2CPP) for Flipping is Hard.
-2. Download `FlippyOS-v0.22.2.zip` from [Releases](../../releases) and extract it into your game folder (where `Flipping is Hard.exe` is).
+2. Download `FlippyOS-v0.22.3.zip` from [Releases](../../releases) and extract it into your game folder (where `Flipping is Hard.exe` is).
 3. You need Chrome or Edge installed on your PC: the web apps run through it.
 
 FlippyOS doesn't load together with the Official Speedrun Mod.

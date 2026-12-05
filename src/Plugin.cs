@@ -14,7 +14,7 @@ namespace FlippyOS;
 [BepInPlugin("com.flippyos.fih", "FlippyOS", Version)]
 public class Plugin : BasePlugin
 {
-    public const string Version = "0.22.2";
+    public const string Version = "0.22.3";
     // The App Store database (Supabase). The key is the public read-only one: safe to ship in the mod.
     public const string DefaultStoreUrl = "https://rysbqbfkburokhzrgmzj.supabase.co";
     public const string DefaultStoreKey = "sb_publishable_t_oGCsAUQPCsQAoBGVIaNQ_aDqoOKVV";
