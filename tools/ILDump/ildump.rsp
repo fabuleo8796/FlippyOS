@@ -1,0 +1,11 @@
+-nologo -nostdlib -target:exe -langversion:10 -nowarn:CS1701,CS1702 -out:bin/ILDump.dll
+-r:"C:/Program Files/Unity/Hub/Editor/6000.0.66f1/Editor/Data/NetCoreRuntime/shared/Microsoft.NETCore.App/6.0.21/System.Runtime.dll"
+-r:"C:/Program Files/Unity/Hub/Editor/6000.0.66f1/Editor/Data/NetCoreRuntime/shared/Microsoft.NETCore.App/6.0.21/System.Console.dll"
+-r:"C:/Program Files/Unity/Hub/Editor/6000.0.66f1/Editor/Data/NetCoreRuntime/shared/Microsoft.NETCore.App/6.0.21/System.Linq.dll"
+-r:"C:/Program Files/Unity/Hub/Editor/6000.0.66f1/Editor/Data/NetCoreRuntime/shared/Microsoft.NETCore.App/6.0.21/System.Collections.dll"
+-r:"C:/Program Files/Unity/Hub/Editor/6000.0.66f1/Editor/Data/NetCoreRuntime/shared/Microsoft.NETCore.App/6.0.21/System.Private.CoreLib.dll"
+-r:"C:/Program Files/Unity/Hub/Editor/6000.0.66f1/Editor/Data/NetCoreRuntime/shared/Microsoft.NETCore.App/6.0.21/netstandard.dll"
+-r:"C:/Program Files/Unity/Hub/Editor/6000.0.66f1/Editor/Data/NetCoreRuntime/shared/Microsoft.NETCore.App/6.0.21/System.IO.dll"
+-r:"C:/Program Files/Unity/Hub/Editor/6000.0.66f1/Editor/Data/NetCoreRuntime/shared/Microsoft.NETCore.App/6.0.21/System.Runtime.Extensions.dll"
+-r:bin/Mono.Cecil.dll
+ILDump.cs

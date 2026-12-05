@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FIH Soccer</title>
+<!-- FlippyOS's FIH Soccer app: host / join / invite through the FIH Soccer mod. FlippyOS calls window.update(state);
+     the page answers through window.flippyos(json): {a:"ready"|"host"|"leave"|"start"|"toggle"} | {a:"invite",id} |
+     {a:"join",id} | {a:"team",team}. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:#fff;overflow-y:auto;
+  background:radial-gradient(circle at 50% -10%,#2b9a4b,#0d3a1c 55%,#071d0e);}
+.wrap{padding:12px 12px 20px}
+h1{font-weight:900;font-size:24px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+h1 .ball{width:26px;height:26px;border-radius:13px;background:#fff;display:grid;place-items:center;font-size:16px}
+.sub{color:rgba(255,255,255,.7);font-size:12px;margin:2px 0 10px}
+.card{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:10px;margin-bottom:10px}
+.card h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.7);margin-bottom:8px;display:flex;justify-content:space-between}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 14px;border-radius:16px;font-weight:800;font-size:13px;cursor:pointer;border:0;color:#062;background:#3dff7a;white-space:nowrap}
+.btn.big{height:42px;border-radius:21px;font-size:15px;width:100%}
+.btn.ghost{background:rgba(255,255,255,.14);color:#fff}
+.btn.red{background:#ff4d4d;color:#fff}
+.btn.blue{background:#3d8bff;color:#fff}
+.btn.off{opacity:.45;pointer-events:none}
+.row{display:flex;align-items:center;gap:10px;padding:7px 2px;border-top:1px solid rgba(255,255,255,.08)}
+.row:first-of-type{border-top:0}
+.av{width:30px;height:30px;border-radius:15px;flex:none;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff}
+.who{flex:1;min-width:0}
+.who b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who span{display:block;font-size:11px;color:rgba(255,255,255,.65);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:10px;font-weight:800;padding:2px 7px;border-radius:8px;letter-spacing:.04em}
+.tag.red{background:#ff4d4d}.tag.blue{background:#3d8bff}.tag.ok{background:#3dff7a;color:#062}.tag.wait{background:rgba(255,255,255,.2)}
+.muted{color:rgba(255,255,255,.6);font-size:12px;line-height:17px;text-align:center;padding:6px}
+.teams{display:flex;gap:8px;margin:8px 0}
+.teams .btn{flex:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span class="ball">⚽</span>FIH Soccer</h1>
+  <div class="sub" id="sub">Play 3v3 with friends who have the mod</div>
+  <div class="card" id="lobby"></div>
+  <div class="card"><h2><span>Friends with FIH Soccer</span><span id="nmod"></span></h2><div id="mod"></div></div>
+  <div class="card"><h2><span>Other friends online</span></h2><div id="others"></div></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const call = o => { try { window.flippyos(JSON.stringify(o)); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const COLORS = ["#ff9500", "#ff2d55", "#5856d6", "#34c759", "#0a84ff", "#af52de", "#ff3b30", "#00c7be"];
+const av = (id, name) => `<span class="av" style="background:${COLORS[parseInt(String(id).slice(-3)) % COLORS.length]}">${esc((name || "?").trim().charAt(0).toUpperCase())}</span>`;
+
+window.update = function (s) {
+  if (!s.ready) {
+    $("lobby").innerHTML = `<div class="muted">Waiting for Steam…</div>`;
+    $("mod").innerHTML = ""; $("others").innerHTML = ""; return true;
+  }
+  $("sub").textContent = `${s.me} · FIH Soccer ${s.version}`;
+  const L = s.lobby;
+  if (!L) {
+    $("lobby").innerHTML = `<h2><span>Your lobby</span></h2><div class="muted">Host a lobby, then invite friends who have FIH Soccer. Everyone loads into the stadium when you press Start.</div><button class="btn big" data-a="host">HOST A MATCH</button>`;
+  } else {
+    const me = L.members.find(m => m.me) || {};
+    let h = `<h2><span>${L.role === "host" ? "Your lobby" : esc(L.hostName) + "'s lobby"}</span><span>${L.members.length} / 8</span></h2>`;
+    for (const m of L.members)
+      h += `<div class="row">${av(m.id, m.name)}<div class="who"><b>${esc(m.name)}${m.me ? " (you)" : ""}</b></div><span class="tag ${m.team ? "blue" : "red"}">${m.team ? "BLUE" : "RED"}</span><span class="tag ${m.ready ? "ok" : "wait"}">${m.ready ? "READY" : "…"}</span></div>`;
+    h += `<div class="teams"><button class="btn red ${me.team === 0 ? "" : "ghost"}" data-a="team" data-team="0">RED</button><button class="btn blue ${me.team === 1 ? "" : "ghost"}" data-a="team" data-team="1">BLUE</button></div>`;
+    if (L.role === "host") h += `<button class="btn big ${L.launching ? "off" : ""}" data-a="start">${L.launching ? "LOADING THE STADIUM…" : "START MATCH"}</button>`;
+    else h += `<button class="btn big" data-a="toggle">${me.ready ? "NOT READY" : "READY"}</button>`;
+    h += `<div style="height:8px"></div><button class="btn big ghost" data-a="leave">LEAVE LOBBY</button>`;
+    $("lobby").innerHTML = h;
+  }
+  const invited = new Set(L && L.invited || []);
+  $("nmod").textContent = s.friends.length ? s.friends.length : "";
+  $("mod").innerHTML = s.friends.length ? s.friends.map(f => {
+    let btn;
+    if (f.inParty) btn = `<span class="tag ok">IN LOBBY</span>`;
+    else if (f.hosting && !(L && L.role === "host")) btn = `<button class="btn" data-a="join" data-id="${f.id}">JOIN</button>`;
+    else if (invited.has(f.id)) btn = `<span class="tag wait">INVITED</span>`;
+    else btn = `<button class="btn" data-a="invite" data-id="${f.id}">INVITE</button>`;
+    return `<div class="row">${av(f.id, f.name)}<div class="who"><b>${esc(f.name)}</b><span>${esc(f.status)}</span></div>${btn}</div>`;
+  }).join("") : `<div class="muted">No friends with FIH Soccer online right now.</div>`;
+  $("others").innerHTML = s.others.length ? s.others.map(f =>
+    `<div class="row">${av(f.id, f.name)}<div class="who"><b>${esc(f.name)}</b><span>${f.inGame ? "In Flipping is Hard · no FIH Soccer" : "Online"}</span></div></div>`).join("")
+    : `<div class="muted">Nobody else online.</div>`;
+  return true;
+};
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-a]");
+  if (!b) return;
+  const o = { a: b.dataset.a };
+  if (b.dataset.id) o.id = b.dataset.id;
+  if (b.dataset.team) o.team = +b.dataset.team;
+  call(o);
+});
+call({ a: "ready" });
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# built / private
+bin/
+_private/
+_removed/
+recovered/
+CLAUDE.md
+art/out/
+tools/*/bin/
+# pictures (game art, wallpapers, references) are not shared
+art/img/
+art/avatar/
+art/photos/
+art/logos/
+# store uploads and the portal (its own repo)
+store/files/
+store/submissions/
+store/portal/

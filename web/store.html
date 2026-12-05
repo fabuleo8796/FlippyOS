@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App Store</title>
+<!-- FlippyOS's App Store "Apps" page: every approved app from the catalog (authors publish them with store/portal).
+     FlippyOS calls window.update(state); the page answers through window.flippyos(json):
+     {a:"ready"|"refresh"} | {a:"get",id} | {a:"open",id} | {a:"remove",id}. Links never leave this page. -->
+<style>
+/* Flipping is Hard colours, like the developer portal: sky with soft clouds, white glass panels, navy text,
+   Flippy's blue for GET, his screen green for OPEN / installed, wood for waiting, the logo's red for problems */
+:root{--text:#17204a;--mute:#56628a;--line:rgba(23,32,74,.10);--blue:#2f57e8;--blue-deep:#1f3db8;--sky:#4cc3f5;--green:#1d8f36;--green-deep:#16722b;
+  --screen:#63d84a;--wood:#d9a066;--amber:#8a4b12;--red:#d33a2c}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:var(--text);overflow-y:auto;
+  background:radial-gradient(60% 18% at 15% 14%,rgba(255,255,255,.9) 0%,transparent 70%),radial-gradient(50% 16% at 90% 40%,rgba(255,255,255,.8) 0%,transparent 70%),
+  linear-gradient(180deg,#bfe8fb 0%,#def3fd 38%,#f3faff 75%,#eef8e6 100%);background-attachment:fixed}
+.wrap{padding:10px 14px 24px}
+.glass,.note,.list,.facts,.card{background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.95);
+  box-shadow:inset 0 1px 0 #fff,0 6px 18px rgba(23,32,74,.08);backdrop-filter:blur(18px) saturate(150%)}
+h1{font:800 26px/32px Inter,"Segoe UI",sans-serif;letter-spacing:-.02em;color:var(--text)}
+.caps{font:700 11px Inter,sans-serif;letter-spacing:.06em;color:var(--mute);text-transform:uppercase;margin:2px 0 8px}
+.note{border-radius:20px;padding:10px 12px;font-size:12px;line-height:17px;color:var(--mute);margin-bottom:10px}
+.list{border-radius:22px;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:8px 10px;cursor:pointer}
+.row + .row{border-top:1px solid var(--line)}
+.ic{width:46px;height:46px;border-radius:12px;flex:none;overflow:hidden;display:grid;place-items:center;font-size:24px;background:#e8eef8;box-shadow:0 2px 6px rgba(23,32,74,.15)}
+.ic img{width:100%;height:100%;object-fit:cover;display:block}
+.ic.big{width:84px;height:84px;border-radius:21px;font-size:42px}
+.ic.claude{background:linear-gradient(180deg,#faf6ee,#efe9dc);color:#d97757}
+.ic.gemini{background:#fff;color:#4b7bec}
+.ic.camera{background:linear-gradient(180deg,#5a5a60,#2c2c30);color:#fff}
+.who{flex:1;min-width:0}
+.who b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who > span{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{flex:none;min-width:70px;height:28px;padding:0 14px;border-radius:14px;font:700 13px Inter,sans-serif;cursor:pointer;white-space:nowrap;color:var(--blue);
+  background:#e9eef9;border:0;box-shadow:0 2px 0 rgba(23,32,74,.12)}
+.btn.blue{background:var(--blue);color:#fff;box-shadow:0 2px 0 var(--blue-deep)}
+.btn.wait{color:var(--amber);background:#fcebd0;box-shadow:none;pointer-events:none}
+/* download ring, like a phone: a track, a blue arc for the progress, a little stop square in the middle */
+.ring{flex:none;width:30px;height:30px;margin:0 20px;position:relative}
+.ring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--blue) calc(var(--p) * 1%),#d7deee 0);
+  -webkit-mask:radial-gradient(circle,transparent 10px,#000 10.5px);mask:radial-gradient(circle,transparent 10px,#000 10.5px)}
+.ring i{position:absolute;inset:0;margin:auto;width:9px;height:9px;border-radius:2px;background:var(--blue)}
+.btn.red{background:#fde3df;color:var(--red);box-shadow:0 2px 0 rgba(211,58,44,.22)}
+.tag{display:inline-block;font:700 10px Inter,sans-serif;letter-spacing:.04em;padding:2px 6px;border-radius:6px;background:#dcf6d3;color:var(--green);margin-left:4px;vertical-align:1px}
+.back{color:var(--blue);font-size:15px;font-weight:600;cursor:pointer;margin:2px 0 8px;display:inline-block;padding:4px 12px;border-radius:14px;background:rgba(255,255,255,.8);border:1px solid #fff;box-shadow:0 2px 6px rgba(23,32,74,.08)}
+.head{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.head h2{font:800 22px/26px Inter,sans-serif;letter-spacing:-.01em}
+.head .by{color:var(--mute);font-size:13px;margin:2px 0 8px}
+.facts{display:flex;border-radius:20px;margin-bottom:10px}
+.facts div{flex:1;text-align:center;padding:8px 4px;font-size:11px;color:var(--mute)}
+.facts div + div{border-left:1px solid var(--line)}
+.facts b{display:block;color:var(--text);font-size:14px;margin-top:2px}
+.card{border-radius:22px;padding:12px 14px;margin-bottom:10px;font-size:13px;line-height:19px;color:var(--text)}
+.card h3{font-size:15px;margin-bottom:6px}
+.md h4{font-size:14px;margin:10px 0 4px}
+.md p{margin:0 0 6px;color:var(--text)}
+.md ol,.md ul{margin:0 0 6px 0;list-style:none}
+.md ol{counter-reset:n}
+.md li{margin:4px 0;padding:6px 10px 6px 34px;position:relative;border-radius:14px;background:#f4f8ff;border:1px solid var(--line)}
+.md ol li{counter-increment:n}
+.md ol li::before{content:counter(n);position:absolute;left:8px;top:6px;width:19px;height:19px;border-radius:50%;background:var(--blue);color:#fff;font:700 11px/19px Inter,sans-serif;text-align:center}
+.md ul li::before{content:"";position:absolute;left:13px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--sky)}
+.md code{font-family:Consolas,monospace;font-size:12px;background:#e9eef9;padding:1px 5px;border-radius:5px}
+.err{color:var(--red);font-size:12px;margin-top:6px}
+.empty{padding:16px;text-align:center;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap" id="root"><div class="empty">Loading the App Store…</div></div>
+<script>
+const call = o => { try { window.flippyos(JSON.stringify(o)); } catch (e) {} };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let S = { apps: [] };
+
+function icon(a, big) {
+  const cls = "ic" + (big ? " big" : "");
+  if (a.icon === "builtin:claude") return `<div class="${cls} claude">✳</div>`;
+  if (a.icon === "builtin:gemini") return `<div class="${cls} gemini">✦</div>`;
+  if (a.icon === "builtin:camera") return `<div class="${cls} camera">◉</div>`;
+  if (a.icon && a.icon.startsWith("https://")) return `<div class="${cls}"><img src="${esc(a.icon)}" alt=""></div>`;
+  return `<div class="${cls}">${esc((a.name || "?").charAt(0).toUpperCase())}</div>`;
+}
+
+function button(a) {
+  switch (a.state) {
+    case "Open": return `<button class="btn blue" data-a="open" data-id="${esc(a.id)}">OPEN</button>`;
+    case "Loading": return `<span class="ring" style="--p:${Math.max(4, a.progress || 0)}" title="${a.progress || 0}%"><i></i></span>`;
+    case "Restart": return `<button class="btn wait">RESTART</button>`;
+    case "Installed": return `<button class="btn wait">INSTALLED</button>`;
+    case "Error": return `<button class="btn red" data-a="get" data-id="${esc(a.id)}">RETRY</button>`;
+    default: return `<button class="btn" data-a="get" data-id="${esc(a.id)}">GET</button>`;
+  }
+}
+
+// a small, safe Markdown subset for the authors' installation guides (no HTML, no links, no images)
+function md(text) {
+  const inline = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  let out = "", list = null;
+  const close = () => { if (list) { out += `</${list}>`; list = null; } };
+  for (const raw of String(text || "").split(String.fromCharCode(10))) {
+    const line = raw.trimEnd();
+    let m;
+    if (!line.trim()) { close(); continue; }
+    if ((m = line.match(/^#{1,4}\s+(.*)/))) { close(); out += `<h4>${inline(m[1])}</h4>`; continue; }
+    if ((m = line.match(/^\s*\d+[.)]\s+(.*)/))) { if (list !== "ol") { close(); out += "<ol>"; list = "ol"; } out += `<li>${inline(m[1])}</li>`; continue; }
+    if ((m = line.match(/^\s*[-*]\s+(.*)/))) { if (list !== "ul") { close(); out += "<ul>"; list = "ul"; } out += `<li>${inline(m[1])}</li>`; continue; }
+    close(); out += `<p>${inline(line)}</p>`;
+  }
+  close();
+  return out;
+}
+
+function kindText(a) { return a.kind === "web" ? "Web app" : "Mod"; }
+
+function listView() {
+  let h = `<h1>Apps</h1><div class="caps">Made by the community</div>`;
+  if (S.problem) h += `<div class="note">${esc(S.problem)}</div>`;
+  if (!S.apps.length) h += `<div class="empty">No apps yet.</div>`;
+  else h += `<div class="list">` + S.apps.map(a =>
+    `<div class="row" data-open="${esc(a.id)}">${icon(a)}<div class="who"><b>${esc(a.name)}${a.kind === "mod" ? '<span class="tag">MOD</span>' : ""}</b><span>${esc(a.tagline || a.author || "")}</span></div>${button(a)}</div>`).join("") + `</div>`;
+  h += `<div class="note" style="margin-top:10px">Want your app here? Publish it at the FlippyOS developer portal: every app is checked before it appears.</div>`;
+  return h;
+}
+
+function detailView(a) {
+  let h = `<span class="back" data-back>‹ Apps</span>`;
+  h += `<div class="head">${icon(a, true)}<div style="flex:1;min-width:0"><h2>${esc(a.name)}</h2><div class="by">${esc(a.author ? "by " + a.author : "")}</div>${button(a)}</div></div>`;
+  h += `<div class="facts"><div>KIND<b>${kindText(a)}</b></div><div>VERSION<b>${esc(a.version || "—")}</b></div><div>SIZE<b>${esc(a.size || "—")}</b></div></div>`;
+  if (a.error && a.state === "Error") h += `<div class="card"><div class="err">${esc(a.error)}</div></div>`;
+  if (a.state === "Restart") h += `<div class="card">Installed. Restart Flipping is Hard to finish (an update of a mod that is already running loads on the next start).</div>`;
+  if (a.description) h += `<div class="card"><h3>About</h3><div class="md">${md(a.description)}</div></div>`;
+  if (a.guide) h += `<div class="card"><h3>How to install and use</h3><div class="md">${md(a.guide)}</div></div>`;
+  if (a.removable) h += `<div style="text-align:center;margin-top:6px"><button class="btn red" data-a="remove" data-id="${esc(a.id)}">Remove from Home Screen</button></div>`;
+  return h;
+}
+
+// Settings > Apps: what the App Store put on this phone, each with Uninstall (pressed twice, so it can't happen by accident)
+let confirming = null, confirmTimer = 0;
+function manageView() {
+  const list = S.installed || [];
+  let h = `<h1>Apps</h1><div class="caps">Installed from the App Store</div>`;
+  if (!list.length) return h + `<div class="empty">Nothing installed from the App Store yet.</div>`;
+  h += `<div class="list">` + list.map(a => {
+    const btn = a.pending ? `<button class="btn wait">REMOVED</button>`
+      : confirming === a.id ? `<button class="btn red" data-a="uninstall" data-id="${esc(a.id)}">CONFIRM</button>`
+      : `<button class="btn red" data-ask="${esc(a.id)}">UNINSTALL</button>`;
+    const sub = a.pending ? "Deleted when you close the game" : a.kind === "mod" ? "Mod" : "Web app";
+    return `<div class="row">${icon(a)}<div class="who"><b>${esc(a.name)}</b><span>${sub}</span></div>${btn}</div>`;
+  }).join("") + `</div>`;
+  h += `<div class="note" style="margin-top:10px">Web apps go right away. A mod leaves the Home Screen right away and its files are deleted when you close the game.</div>`;
+  return h;
+}
+
+function render() {
+  if (S.mode === "manage") { document.getElementById("root").innerHTML = manageView(); return; }
+  const m = location.hash.match(/^#app=([a-z0-9-]+)$/);
+  const a = m && S.apps.find(x => x.id === m[1]);
+  document.getElementById("root").innerHTML = a ? detailView(a) : listView();
+}
+
+window.update = function (s) { S = s || { apps: [] }; render(); return true; };
+window.addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
+
+document.addEventListener("click", e => {
+  const ask = e.target.closest("[data-ask]");
+  if (ask) { confirming = ask.dataset.ask; clearTimeout(confirmTimer); confirmTimer = setTimeout(() => { confirming = null; render(); }, 4000); render(); return; }
+  const b = e.target.closest("[data-a]");
+  if (b) { e.stopPropagation(); if (b.dataset.a === "uninstall") confirming = null; call({ a: b.dataset.a, id: b.dataset.id }); return; }
+  if (e.target.closest("[data-back]")) { history.back(); return; }
+  const r = e.target.closest("[data-open]");
+  if (r) location.hash = "app=" + r.dataset.open;
+});
+call({ a: "ready" });
+call({ a: "refresh" });
+</script>
+</body>
+</html>

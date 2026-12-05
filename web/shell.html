@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FlippyOS Chrome UI</title>
+<!-- The Chrome app's address bar and toolbar, drawn over the live web page. FlippyOS calls render(state) and
+     screenshots this 768x672 page with a transparent background. Hit areas are mirrored in Session.cs (Web*). -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent;width:768px;height:672px;overflow:hidden}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:#202124;position:relative}
+.top{position:absolute;left:0;top:0;width:768px;height:102px;background:#fff;border-bottom:1px solid #e3e3e3}
+.sb{position:absolute;left:0;right:0;top:0;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 38px;color:#000}
+.time{font:600 19px/26px Inter,"Segoe UI";letter-spacing:-.01em}
+.pill{position:absolute;left:20px;top:50px;width:728px;height:46px;border-radius:23px;background:#f1f3f4;display:flex;align-items:center;padding:0 8px 0 16px;gap:10px;font-size:17px}
+.pill.edit{background:#fff;box-shadow:0 0 0 2px #1a73e8}
+.pill .txt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#202124}
+.pill .ph{color:#5f6368}
+.pill .caret{display:inline-block;width:2px;height:20px;background:#1a73e8;vertical-align:-4px;margin-left:1px}
+.btn{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;color:#5f6368}
+svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.prog{position:absolute;left:0;top:100px;height:3px;background:#1a73e8;width:0;transition:none}
+.bar{position:absolute;left:0;bottom:0;width:768px;height:64px;background:#f8f9fa;border-top:1px solid #dadce0;display:flex;justify-content:space-around;align-items:center;padding-bottom:10px;color:#3c4043}
+.bar .off{opacity:.3}
+.plus{width:42px;height:42px;border-radius:21px;background:#e8eaed;display:grid;place-items:center}
+.tabs{width:24px;height:24px;border:2px solid currentColor;border-radius:6px;display:grid;place-items:center;font:700 12px Inter,"Segoe UI"}
+.homebar{position:absolute;bottom:6px;left:309px;width:150px;height:5px;border-radius:3px;background:rgba(0,0,0,.85)}
+.hint{position:absolute;left:50%;transform:translateX(-50%);bottom:76px;height:40px;border-radius:20px;padding:0 18px;display:none;align-items:center;gap:10px;
+  background:rgba(32,33,36,.86);color:#fff;font:500 15px Inter,"Segoe UI";white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.hint b{background:rgba(255,255,255,.18);border-radius:6px;padding:2px 7px;font-weight:600;font-size:13px}
+.msg{position:absolute;left:0;top:102px;width:768px;height:506px;background:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#5f6368;font-size:18px;text-align:center;padding:0 60px}
+.msg .big{font-size:24px;font-weight:600;color:#202124}
+.spin{width:40px;height:40px;border-radius:20px;border:4px solid #e8eaed;border-top-color:#1a73e8}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="sb"><span class="time" id="time">17:14</span>
+    <span style="display:flex;gap:7px;align-items:center">
+      <svg width="22" height="14" viewBox="0 0 22 14"><rect x="0" y="9" width="4" height="5" rx="1.2"/><rect x="6" y="6" width="4" height="8" rx="1.2"/><rect x="12" y="3" width="4" height="11" rx="1.2"/><rect x="18" y="0" width="4" height="14" rx="1.2"/></svg>
+      <svg width="20" height="14" viewBox="0 0 20 14"><path d="M10 13.6 7.2 10.6a4 4 0 0 1 5.6 0z"/><path d="M4.1 7.6a8.4 8.4 0 0 1 11.8 0l-1.6 1.7a6 6 0 0 0-8.6 0z"/><path d="M1 4.5a12.8 12.8 0 0 1 18 0l-1.6 1.7a10.4 10.4 0 0 0-14.8 0z"/></svg>
+      <svg width="30" height="14" viewBox="0 0 30 14"><rect x=".6" y=".6" width="25" height="12.8" rx="4" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="1.2"/><rect x="2.6" y="2.6" width="18" height="8.8" rx="2.4"/><path d="M27.4 4.8v4.4a2.2 2.2 0 0 0 0-4.4z" fill-opacity=".5"/></svg>
+    </span></div>
+  <div class="pill" id="pill">
+    <svg class="i" id="lock" viewBox="0 0 24 24" style="width:18px;height:18px;color:#5f6368"><rect x="5" y="10.5" width="14" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+    <svg class="i" id="glass" viewBox="0 0 24 24" style="width:20px;height:20px;color:#5f6368;display:none"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16 16"/></svg>
+    <span class="txt" id="txt"></span>
+    <span class="btn" id="reload"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></svg></span>
+    <span class="btn" id="stop" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+  </div>
+  <div class="prog" id="prog"></div>
+</div>
+<div class="msg" id="msg"><div class="spin" id="spin"></div><div class="big" id="msgbig">Starting Chrome</div><div id="msgsmall"></div></div>
+<div class="hint" id="hint"><span id="hinttxt">Typing</span><b>Enter</b><span>to go</span><b>Esc</b><span>to stop</span></div>
+<div class="bar">
+  <svg class="i" id="back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+  <svg class="i" id="fwd" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+  <div class="plus"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
+  <div class="tabs">1</div>
+  <svg class="i" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor"/></svg>
+</div>
+<div class="homebar"></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function host(u) {
+  try { const x = new URL(u); return x.protocol === "file:" ? "" : x.hostname.replace(/^www\./, ""); } catch { return u; }
+}
+window.render = async function (s) {
+  $("time").textContent = s.time || "";
+  const pill = $("pill");
+  pill.classList.toggle("edit", !!s.editing);
+  $("lock").style.display = !s.editing && !s.newtab && /^https:/.test(s.url || "") ? "" : "none";
+  $("glass").style.display = s.editing || s.newtab ? "" : "none";
+  if (s.editing) $("txt").innerHTML = (s.typed ? esc(s.typed) : '<span class="ph">Search or type URL</span>') + '<span class="caret"></span>';
+  else if (s.newtab || !s.url) $("txt").innerHTML = '<span class="ph">Search or type URL</span>';
+  else $("txt").textContent = host(s.url);
+  $("reload").style.display = s.loading || s.editing ? "none" : "";
+  $("stop").style.display = s.loading && !s.editing ? "" : "none";
+  $("prog").style.width = s.loading ? "62%" : "0";
+  $("back").classList.toggle("off", !s.canBack);
+  $("fwd").classList.toggle("off", !s.canForward);
+  const hint = $("hint");
+  hint.style.display = s.typing || s.editing ? "flex" : "none";
+  $("hinttxt").textContent = s.editing ? "Type a search or address" : "Typing on the page";
+  const msg = $("msg");
+  if (s.status) {
+    msg.style.display = "flex";
+    $("spin").style.display = s.failed ? "none" : "";
+    $("msgbig").textContent = s.status;
+    $("msgsmall").textContent = s.detail || "";
+  } else msg.style.display = "none";
+  await document.fonts.ready;
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  return true;
+};
+</script>
+</body>
+</html>
