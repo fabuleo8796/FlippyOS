@@ -53,6 +53,15 @@ static class FirstRun
     }
 
     /// The guide's last button, or the phone closing after the boot.
+    /// The mod is being switched off (FIH Mods Menu): Flippy can move again, the black screen and boot sound go.
+    /// The first start isn't marked done, so it still plays next time.
+    public static void Shutdown()
+    {
+        if (phase != Phase.Done) { try { Unfreeze(); } catch { } }
+        Hide();
+        BootSound.Shutdown();
+    }
+
     public static void Finish()
     {
         if (phase == Phase.Done) return;
@@ -175,6 +184,12 @@ static class BootSound
 {
     static AudioClip clip;
     static AudioSource source;
+
+    public static void Shutdown()
+    {
+        if (source != null) Object.Destroy(source.gameObject);
+        source = null;
+    }
 
     public static void Play()
     {

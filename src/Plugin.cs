@@ -14,7 +14,7 @@ namespace FlippyOS;
 [BepInPlugin("com.flippyos.fih", "FlippyOS", Version)]
 public class Plugin : BasePlugin
 {
-    public const string Version = "0.22.3";
+    public const string Version = "0.23.0";
     // The App Store database (Supabase). The key is the public read-only one: safe to ship in the mod.
     public const string DefaultStoreUrl = "https://rysbqbfkburokhzrgmzj.supabase.co";
     public const string DefaultStoreKey = "sb_publishable_t_oGCsAUQPCsQAoBGVIaNQ_aDqoOKVV";
@@ -81,6 +81,7 @@ public class Plugin : BasePlugin
     public override bool Unload()
     {
         Release();
+        try { FirstRun.Shutdown(); } catch (Exception e) { Log.LogWarning("switch off (first start): " + e.Message); }
         Browser.Instance?.Dispose();
         harmony?.UnpatchSelf();
         if (driver != null) UnityEngine.Object.Destroy(driver);
